@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Layout Charts Dashboard</title>
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        /* ── Multi-layout specific overrides ── */
+        body { padding: 10px; overflow-x: hidden; }
+        .container { max-width: 100%; margin: 0 auto; }
+        
+        .tv-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #1e222d;
+            border: 1px solid #2d3241;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+        .dark-mode .tv-header {
+            background: #1e222d;
+            border-color: #2d3241;
+        }
+        .tv-header-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #d1d4dc;
+        }
+        .dark-mode .tv-header-title {
+            color: #d1d4dc;
+        }
+        .tv-header-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* ── Multi-chart grid ── */
+        #tvChartGrid {
+            display: grid;
+            gap: 4px;
+            width: 100%;
+            height: calc(100vh - 80px);
+            min-height: 600px;
+        }
+        .tv-chart-cell {
+            position: relative;
+            background: #1a1f2e;
+            border: 1px solid #2d3241;
+            border-radius: 4px;
+            overflow: hidden;
+            min-height: 200px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .tv-chart-cell:hover {
+            border-color: #2962FF;
+        }
+        .dark-mode .tv-chart-cell {
+            background: #1a1f2e;
+            border-color: #2d3241;
+        }
+        .tv-chart-cell-header {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3px 8px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.7), transparent);
+            font-size: 10px;
+            color: #a0a3b1;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .tv-chart-cell-symbol {
+            font-weight: 600;
+            color: #d1d4dc;
+        }
+        .tv-chart-cell-tf {
+            color: #787B86;
+        }
+        .tv-chart-empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #787B86;
+            font-size: 12px;
+            background: #121826;
+            border: 1px dashed #2d3241;
+            border-radius: 4px;
+        }
+        .tv-loading {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(18,24,38,0.8);
+            color: #a0a3b1;
+            font-size: 14px;
+            z-index: 20;
+        }
+        .tv-loading .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid #2d3241;
+            border-top: 3px solid #2962FF;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ── Switch toggle in header ── */
+        .view-mode-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: #f0f3fa;
+            border: 1px solid #e0e3eb;
+        }
+        .dark-mode .view-mode-toggle {
+            background: #1e222d;
+            border-color: #2d3241;
+        }
+        .view-mode-label {
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: color 0.2s;
+            user-select: none;
+        }
+        .switch-toggle {
+            position: relative;
+            display: inline-block;
+            width: 34px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+        .switch-toggle input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #2962FF;
+            transition: 0.3s;
+            border-radius: 18px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 12px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+        .switch-toggle input:checked + .toggle-slider { background-color: #2962FF; }
+        .switch-toggle input:checked + .toggle-slider:before { transform: translateX(16px); }
+        .dark-mode .toggle-slider { background-color: #555; }
+        .dark-mode .switch-toggle input:checked + .toggle-slider { background-color: #7c7fff; }
+    </style>
+</head>
+<body class="dark-mode" data-layout-id="{{ layout_id }}"
+    data-user-id="{{ user_id }}"
+    data-ws-host="{{ host }}"
+    data-ws-port="{{ port }}">
+    <script>
+        // Global config
+        window.wsConfig = {
+            layout_id: {{ layout_id }},
+            user_id: "{{ user_id }}",
+            host: "{{ host }}",
+            port: "{{ port }}",
+            layout_format: "{{ layout_format }}"
+        };
+    </script>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="tv-header">
+            <div class="tv-header-title">📈 Multi-Layout Charts</div>
+            <div class="tv-header-controls">
+                <!-- View Mode Toggle (multi is ON here) -->
+                <div class="view-mode-toggle">
+                    <span class="view-mode-label" id="tvSingleLabel" style="font-weight:400; color:#787B86; cursor:pointer;" onclick="goBackToSingle()">Single</span>
+                    <label class="switch-toggle">
+                        <input type="checkbox" id="tvViewModeCheckbox" checked onchange="if(!this.checked) goBackToSingle()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span class="view-mode-label" id="tvMultiLabel" style="font-weight:600; color: var(--accent-color, #2962FF);">Multi</span>
+                </div>
+
+
+            </div>
+        </div>
+
+        <!-- Loading overlay -->
+        <div class="tv-loading" id="tvLoading">
+            <div class="spinner"></div>
+            <span>Loading multi-layout charts...</span>
+        </div>
+
+        <!-- Multi-chart grid -->
+        <div id="tvChartGrid"></div>
+    </div>
+
+    <script src="/static/tv_layout.js"></script>
+</body>
+</html>

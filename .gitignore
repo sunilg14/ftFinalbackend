@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log
+/tmp/
+
+# Temp files
+_fix_*.py
+_cleanup.py
+_revert_*.py
+nul
+
+# Environment
+.env
+*.env.local
+
+# Flask instance
+instance/
+
+# Project specific
+/tvChart/backend/__pycache__/
